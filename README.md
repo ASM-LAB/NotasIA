@@ -47,6 +47,73 @@ La aplicación utiliza una arquitectura de cliente y servidor basada en componen
   - **Supabase Realtime** para propagar cambios de la base de datos (`INSERT`, `UPDATE`, `DELETE`) a las sesiones activas.
   - **Row Level Security (RLS)** para aislar los datos de cada usuario.
 
+## Desarrollo local
+
+### Preparar Supabase
+
+1. Crea un proyecto Supabase separado para desarrollo; no uses credenciales de producción en el entorno local.
+2. En el panel del proyecto, abre **Connect** y copia la URL del proyecto y su clave **Publishable** (`sb_publishable_...`). También puedes encontrar la clave en **Settings → API Keys**.
+3. No uses la clave **Secret** (`sb_secret_...`) ni la clave heredada `service_role` en esta aplicación: las variables `VITE_*` se incluyen en el código enviado al navegador.
+
+El cliente del navegador solo lee `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. No se crean tablas en esta spec.
+
+Para que el registro requiera confirmación de correo, activa **Confirm email** en Authentication → Sign In / Providers → Email. En desarrollo local o self-hosted, la confirmación puede estar desactivada por defecto; configura `auth.email.enable_confirmations = true`. Añade `http://localhost:5173/**` a las URLs de redirección permitidas y, si usas esa dirección, también `http://127.0.0.1:5173/**`. La app redirige al origen local al confirmar el correo.
+
+### Instalar y ejecutar
+
+Necesitas Node.js **20.19+** o **22.12+**.
+
+```powershell
+npm install
+Copy-Item .env.example .env.local
+```
+
+Edita `.env.local` y sustituye los valores de ejemplo:
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
+```
+
+Arranca el servidor local:
+
+```powershell
+npm run dev
+```
+
+Abre la URL que muestra Vite (normalmente `http://localhost:5173`). Si faltan las variables o la URL no es válida, la aplicación muestra instrucciones de configuración. Después de cambiar `.env.local`, reinicia el servidor.
+
+Para validar una compilación de producción y previsualizarla localmente:
+
+```powershell
+npm run build
+npm run preview
+```
+
+`.env.local` está excluido de Git; conserva las credenciales locales fuera del repositorio.
+
+## Pruebas y verificación de Auth
+
+Las pruebas unitarias usan Vitest y jsdom. Las pruebas Playwright interceptan la API de Auth y no envían correos ni crean cuentas reales.
+
+```powershell
+npm run test:unit
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm test` ejecuta ambas suites.
+
+### Verificación manual con Supabase y correo real
+
+1. En **Authentication → Providers → Email**, comprueba que la confirmación de correo está activada. Añade los orígenes locales (`http://localhost:5173/**` y, si lo usas, `http://127.0.0.1:5173/**`) a las URLs de redirección permitidas.
+2. Configura tu proveedor SMTP de pruebas en **Authentication → Emails → SMTP Settings**. Guarda las credenciales fuera del repositorio y usa buzones de prueba que controles.
+3. Ejecuta `npm run dev`, registra una cuenta de prueba y abre el enlace de confirmación recibido. Comprueba que se muestra la bienvenida privada con el correo correcto; prueba también reenviar la confirmación.
+4. Cierra sesión, solicita un restablecimiento, abre el enlace y cambia la contraseña. Verifica que puedes iniciar sesión con la nueva y que el enlace no vuelve a funcionar después de usarlo.
+5. Prueba un enlace vencido o inválido y confirma que se ofrece una acción para solicitar otro. Usa tanto una dirección registrada como una no registrada para comprobar que la solicitud de recuperación no revela si existe una cuenta.
+
+Al preparar producción, añade el origen del dominio definitivo a las URLs permitidas y configúralo como **Site URL**. El dominio se documentará cuando se defina para el despliegue.
+
 ## Acceso y privacidad
 
 1. **Registro**: crea una cuenta con correo electrónico y contraseña. La verificación del correo depende de la configuración de Supabase.

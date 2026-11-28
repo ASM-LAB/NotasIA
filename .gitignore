@@ -1,0 +1,13 @@
+/node_modules/
+/dist/
+/.playwright-mcp/
+/.playwright/
+/playwright-report/
+/test-results/
+/coverage/
+*.tsbuildinfo
+
+# Local environment files (keep the example template in version control).
+.env
+.env.*
+!.env.example
