@@ -124,7 +124,7 @@ test("registers, asks for email confirmation, and offers a generic resend", asyn
   await expect(page.getByText("User not found")).toHaveCount(0);
 });
 
-test("signs in, keeps the private welcome after reload, and signs out locally", async ({
+test("signs in, keeps the private section after reload, and signs out locally", async ({
   page,
 }) => {
   await page.goto("/");
@@ -137,9 +137,11 @@ test("signs in, keeps the private welcome after reload, and signs out locally", 
   await page.getByLabel("Contraseña", { exact: true }).fill(testPassword);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
-  await expect(page.getByText(`Has iniciado sesión como ${testEmail}.`)).toBeVisible();
+  await expect(page.getByText(testEmail)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Elementos" })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(`Has iniciado sesión como ${testEmail}.`)).toBeVisible();
+  await expect(page.getByText(testEmail)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Elementos" })).toBeVisible();
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("heading", { name: "Inicia sesión" })).toBeVisible();
@@ -150,7 +152,8 @@ test("a valid signup confirmation link restores the private session", async ({ p
     "/#access_token=playwright-confirmed-access&refresh_token=playwright-confirmed-refresh&expires_in=3600&token_type=bearer&type=signup",
   );
 
-  await expect(page.getByText(`Has iniciado sesión como ${testEmail}.`)).toBeVisible();
+  await expect(page.getByText(testEmail)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Elementos" })).toBeVisible();
 });
 
 test("recovery requests do not reveal whether the email exists", async ({ page }) => {

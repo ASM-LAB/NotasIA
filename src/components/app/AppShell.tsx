@@ -1,0 +1,105 @@
+import {
+  BookOpenCheck,
+  Lightbulb,
+  ListTodo,
+  LogOut,
+  type LucideIcon,
+} from "lucide-react";
+import SectionPage from "./SectionPage";
+import { sections, type AppSection, type SectionId } from "../../lib/navigation";
+
+type AppShellProps = {
+  activeSection: AppSection | null;
+  accountEmail: string | undefined;
+  onSignOut: () => void;
+  signOutError: string;
+};
+
+const sectionIcons: Record<SectionId, LucideIcon> = {
+  elementos: Lightbulb,
+  notas: BookOpenCheck,
+  tareas: ListTodo,
+};
+
+function AppShell({
+  activeSection,
+  accountEmail,
+  onSignOut,
+  signOutError,
+}: AppShellProps) {
+  return (
+    <div className="min-h-dvh bg-[#f7f7f2] pb-20 md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:pb-0">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 bg-white/80 px-4 py-4 sm:px-8 md:col-span-2">
+        <a
+          aria-label="Notas Inteligentes, ir a Elementos"
+          className="inline-flex min-h-10 items-center gap-3 rounded-xl text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
+          href="/elementos"
+        >
+          <span className="grid size-10 place-items-center rounded-2xl bg-teal-900 text-white shadow-sm">
+            <BookOpenCheck aria-hidden="true" size={21} strokeWidth={1.8} />
+          </span>
+          <span className="text-sm font-semibold tracking-tight sm:text-base">
+            Notas Inteligentes
+          </span>
+        </a>
+
+        <div className="flex min-w-0 items-center justify-end gap-3">
+          <span
+            className="max-w-[42vw] truncate text-xs text-slate-600 sm:max-w-60 sm:text-sm"
+            title={accountEmail}
+          >
+            {accountEmail}
+          </span>
+          <button
+            aria-label="Cerrar sesión"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            onClick={onSignOut}
+            type="button"
+          >
+            <LogOut aria-hidden="true" size={17} />
+            <span className="hidden sm:inline">Cerrar sesión</span>
+          </button>
+        </div>
+        <p
+          aria-live="polite"
+          className="basis-full text-right text-sm text-rose-800 md:col-span-2"
+        >
+          {signOutError}
+        </p>
+      </header>
+
+      <nav
+        aria-label="Navegación principal"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:sticky md:top-0 md:row-start-2 md:col-start-1 md:min-h-[calc(100dvh-5rem)] md:border-t-0 md:border-r md:px-3 md:py-6"
+      >
+        <ul className="grid grid-cols-3 gap-2 md:grid-cols-1">
+          {sections.map(({ id, path, label }) => {
+            const Icon = sectionIcons[id];
+            const isCurrent = activeSection?.id === id;
+
+            return (
+              <li key={id}>
+                <a
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:flex-row sm:gap-2 sm:text-sm md:justify-start md:px-3 ${
+                    isCurrent
+                      ? "border-teal-900 bg-teal-900 font-semibold text-white shadow-sm"
+                      : "border-transparent text-slate-700 hover:bg-teal-50 hover:text-teal-950"
+                  }`}
+                  href={path}
+                >
+                  <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
+                  <span>{label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <SectionPage section={activeSection} />
+    </div>
+  );
+}
+
+export default AppShell;

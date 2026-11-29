@@ -49,6 +49,15 @@ La aplicación utiliza una arquitectura de cliente y servidor basada en componen
 
 ## Desarrollo local
 
+### Navegación de secciones y alojamiento
+
+- `/` y `/elementos` abren **Elementos**.
+- `/notas` abre **Notas**.
+- `/tareas` abre **Tareas**.
+- La navegación se muestra en la parte inferior en pantallas de menos de 768 CSS px y en una barra lateral desde 768 CSS px.
+- Las rutas de las secciones se pueden abrir directamente y recargar. Si se accede a una ruta privada sin sesión, la aplicación solicita iniciar sesión y después muestra la sección solicitada.
+- En producción, el alojamiento debe servir `index.html` para las rutas de la aplicación (`/elementos`, `/notas` y `/tareas`). Sin esta regla de fallback, recargar una ruta o abrirla directamente puede devolver un error del servidor. El proveedor de alojamiento se definirá al preparar el despliegue.
+
 ### Preparar Supabase
 
 1. Crea un proyecto Supabase separado para desarrollo; no uses credenciales de producción en el entorno local.
@@ -95,6 +104,7 @@ npm run preview
 ## Pruebas y verificación de Auth
 
 Las pruebas unitarias usan Vitest y jsdom. Las pruebas Playwright interceptan la API de Auth y no envían correos ni crean cuentas reales.
+Las pruebas de navegación verifican el acceso a rutas privadas, la navegación entre secciones, la recarga, el historial y el diseño en tamaños móvil y de escritorio.
 
 ```powershell
 npm run test:unit
@@ -102,13 +112,13 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm test` ejecuta ambas suites.
+`npm test` ejecuta la validación de tipos, las pruebas unitarias y las pruebas de navegador.
 
 ### Verificación manual con Supabase y correo real
 
 1. En **Authentication → Providers → Email**, comprueba que la confirmación de correo está activada. Añade los orígenes locales (`http://localhost:5173/**` y, si lo usas, `http://127.0.0.1:5173/**`) a las URLs de redirección permitidas.
 2. Configura tu proveedor SMTP de pruebas en **Authentication → Emails → SMTP Settings**. Guarda las credenciales fuera del repositorio y usa buzones de prueba que controles.
-3. Ejecuta `npm run dev`, registra una cuenta de prueba y abre el enlace de confirmación recibido. Comprueba que se muestra la bienvenida privada con el correo correcto; prueba también reenviar la confirmación.
+3. Ejecuta `npm run dev`, registra una cuenta de prueba y abre el enlace de confirmación recibido. Comprueba que tras acceder se muestra la sección Elementos con el correo correcto y la navegación privada; prueba también reenviar la confirmación.
 4. Cierra sesión, solicita un restablecimiento, abre el enlace y cambia la contraseña. Verifica que puedes iniciar sesión con la nueva y que el enlace no vuelve a funcionar después de usarlo.
 5. Prueba un enlace vencido o inválido y confirma que se ofrece una acción para solicitar otro. Usa tanto una dirección registrada como una no registrada para comprobar que la solicitud de recuperación no revela si existe una cuenta.
 

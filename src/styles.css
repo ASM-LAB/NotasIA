@@ -18,8 +18,13 @@
   box-sizing: border-box;
 }
 
+html {
+  min-block-size: 100%;
+}
+
 body {
   min-block-size: 100dvh;
+  min-inline-size: 20rem;
   margin: 0;
   line-height: 1.5;
   background:
@@ -35,6 +40,22 @@ a {
 
 a {
   text-decoration: none;
+}
+
+:where(a:any-link, button, input, textarea, select):focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :where(a:any-link, button, input, textarea, select):focus-visible {
+    outline-color: Highlight;
+  }
+
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 ::selection {

@@ -1,10 +1,12 @@
-import { BookOpenCheck, CheckCircle2, Lightbulb, LogOut } from "lucide-react";
+import { BookOpenCheck, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import AppShell from "../app/AppShell";
 import PasswordRecoveryForm from "./PasswordRecoveryForm";
 import ResetPasswordForm from "./ResetPasswordForm";
 import SignInForm from "./SignInForm";
 import SignUpForm from "./SignUpForm";
+import { getSectionFromPath } from "../../lib/navigation";
 import {
   initialAuthLinkError,
   initialAuthLinkType,
@@ -68,6 +70,18 @@ function AuthPage() {
   }
 
   const accountEmail = session?.user.email;
+  const activeSection = getSectionFromPath(window.location.pathname);
+
+  if (authInitialized && session && mode === "sign-in" && !authLinkError) {
+    return (
+      <AppShell
+        activeSection={activeSection}
+        accountEmail={accountEmail}
+        onSignOut={handleSignOut}
+        signOutError={signOutError}
+      />
+    );
+  }
 
   return (
     <div className="min-h-dvh px-4 py-5 sm:px-8 sm:py-8">
@@ -201,39 +215,6 @@ function AuthPage() {
                   setAuthLinkError(null);
                 }}
               />
-            </>
-          ) : session && mode === "sign-in" ? (
-            <>
-              <div className="grid size-12 place-items-center rounded-2xl bg-teal-50 text-teal-900">
-                <CheckCircle2 aria-hidden="true" size={24} />
-              </div>
-              <h2
-                className="mt-5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl"
-                id="auth-heading"
-              >
-                Bienvenido a tu espacio
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                Has iniciado sesión como{" "}
-                <span className="break-all font-medium text-slate-900">
-                  {accountEmail ?? "tu cuenta"}
-                </span>
-                .
-              </p>
-              <p className="mt-4 text-sm leading-6 text-slate-600">
-                Tus notas y tareas personales estarán disponibles aquí.
-              </p>
-              <button
-                className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                onClick={handleSignOut}
-                type="button"
-              >
-                <LogOut aria-hidden="true" size={18} />
-                Cerrar sesión
-              </button>
-              <p aria-live="polite" className="mt-3 min-h-5 text-sm text-rose-800">
-                {signOutError}
-              </p>
             </>
           ) : (
             <>
