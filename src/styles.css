@@ -62,3 +62,12 @@ a {
   color: #fff;
   background: #115e59;
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

@@ -120,7 +120,12 @@ test("registers, asks for email confirmation, and offers a generic resend", asyn
   await page.getByLabel("Correo electrónico").fill(testEmail);
   await page.getByRole("button", { name: "Reenviar confirmación" }).click();
 
-  await expect(page.getByText(/Si hay una confirmación pendiente/)).toBeVisible();
+  await expect(
+    page.getByText(
+      "Si hay una confirmación pendiente, enviaremos otro mensaje. Si no llega, espera un minuto e inténtalo de nuevo.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expect(page.getByText("User not found")).toHaveCount(0);
 });
 

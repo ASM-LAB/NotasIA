@@ -5,8 +5,11 @@ import {
   LogOut,
   type LucideIcon,
 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import SectionPage from "./SectionPage";
 import { sections, type AppSection, type SectionId } from "../../lib/navigation";
+
+const ItemsPage = lazy(() => import("../items/ItemsPage"));
 
 type AppShellProps = {
   activeSection: AppSection | null;
@@ -97,7 +100,24 @@ function AppShell({
         </ul>
       </nav>
 
-      <SectionPage section={activeSection} />
+      {activeSection?.id === "elementos" ? (
+        <Suspense
+          fallback={
+            <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8 sm:py-12">
+              <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+                Elementos
+              </h1>
+              <p aria-live="polite" className="mt-4 text-sm text-slate-600">
+                Cargando la sección…
+              </p>
+            </main>
+          }
+        >
+          <ItemsPage />
+        </Suspense>
+      ) : (
+        <SectionPage section={activeSection} />
+      )}
     </div>
   );
 }

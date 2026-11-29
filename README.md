@@ -64,7 +64,7 @@ La aplicación utiliza una arquitectura de cliente y servidor basada en componen
 2. En el panel del proyecto, abre **Connect** y copia la URL del proyecto y su clave **Publishable** (`sb_publishable_...`). También puedes encontrar la clave en **Settings → API Keys**.
 3. No uses la clave **Secret** (`sb_secret_...`) ni la clave heredada `service_role` en esta aplicación: las variables `VITE_*` se incluyen en el código enviado al navegador.
 
-El cliente del navegador solo lee `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. No se crean tablas en esta spec.
+El cliente del navegador solo lee `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. Las tablas de elementos se crean mediante migraciones versionadas en `supabase/migrations/`, dentro del schema `notas`, con permisos explícitos y RLS. En un proyecto alojado, añade `notas` a **Project Settings → API → Exposed schemas**. El stack local de la CLI ya lo incluye en `supabase/config.toml`.
 
 Para que el registro requiera confirmación de correo, activa **Confirm email** en Authentication → Sign In / Providers → Email. En desarrollo local o self-hosted, la confirmación puede estar desactivada por defecto; configura `auth.email.enable_confirmations = true`. Añade `http://localhost:5173/**` a las URLs de redirección permitidas y, si usas esa dirección, también `http://127.0.0.1:5173/**`. La app redirige al origen local al confirmar el correo.
 
@@ -101,10 +101,40 @@ npm run preview
 
 `.env.local` está excluido de Git; conserva las credenciales locales fuera del repositorio.
 
-## Pruebas y verificación de Auth
+### Supabase local
 
-Las pruebas unitarias usan Vitest y jsdom. Las pruebas Playwright interceptan la API de Auth y no envían correos ni crean cuentas reales.
-Las pruebas de navegación verifican el acceso a rutas privadas, la navegación entre secciones, la recarga, el historial y el diseño en tamaños móvil y de escritorio.
+Necesitas Docker y Supabase CLI. Desde la raíz del repositorio:
+
+```powershell
+supabase start
+supabase status
+```
+
+La primera vez, Supabase aplica las migraciones de `supabase/migrations/`. Copia `API_URL` y `PUBLISHABLE_KEY` del estado local a `.env.local`; **no** copies `SECRET_KEY` ni `SERVICE_ROLE_KEY` al cliente. La configuración local expone el schema `notas` para la Data API.
+
+Para aplicar migraciones pendientes mientras la base local está iniciada:
+
+```powershell
+supabase migration up
+```
+
+Las pruebas SQL de `supabase/tests/database/` se ejecutan contra la base local con pgTAP:
+
+```powershell
+supabase test db
+```
+
+`supabase test db` apunta a la base local por defecto. No añadas `--remote` para estas pruebas. Para apagar el stack al terminar:
+
+```powershell
+supabase stop
+```
+
+`supabase stop` conserva el volumen local. `supabase db reset` elimina los datos de la base local y vuelve a aplicar las migraciones; úsalo solo si quieres reconstruir ese entorno desde cero.
+
+## Pruebas y verificación
+
+Las pruebas unitarias usan Vitest y jsdom. Las pruebas Playwright interceptan Auth y la Data API, no envían correos ni crean cuentas reales y verifican las operaciones de Elementos, filtros, paginación y errores. Las pruebas SQL usan pgTAP contra Supabase local y cubren restricciones, permisos, RLS, aislamiento y Broadcast de eliminaciones.
 
 ```powershell
 npm run test:unit
@@ -114,7 +144,17 @@ npm run test:e2e
 
 `npm test` ejecuta la validación de tipos, las pruebas unitarias y las pruebas de navegador.
 
-### Verificación manual con Supabase y correo real
+### Verificación manual con dos cuentas y sesiones
+
+1. Inicia Supabase local y configura `.env.local` con su `API_URL` y `PUBLISHABLE_KEY`. Asegúrate de que el schema `notas` esté expuesto en la Data API.
+2. Registra dos cuentas de prueba. Para comprobar sincronización entre sesiones de la misma cuenta y aislamiento entre cuentas, abre tres perfiles de navegador: dos sesiones de la cuenta A y una de la cuenta B. Si la confirmación por correo está activada, abre el mensaje local en la URL de Mailpit que muestra `supabase status`.
+3. En la primera sesión de A, crea una clasificación y un elemento. Comprueba que aparece en la segunda sesión de A y no aparece en la sesión de B. Repite la comprobación al renombrar y eliminar elementos.
+4. Abre un elemento para editarlo en la primera sesión de A. En la segunda, edítalo o elimínalo y comprueba que el borrador no se sobrescribe. Si se eliminó, intenta guardar y verifica que se informa del conflicto, se conserva el texto y no se crea otro elemento.
+5. Para probar una clasificación seleccionada que desaparece, mueve primero su elemento a otra clasificación desde la segunda sesión, elimina la clasificación original y comprueba que la primera sesión conserva el borrador y exige elegir una clasificación disponible.
+6. Con las sesiones de A abiertas, desconecta temporalmente la red del navegador y vuelve a conectarla. No edites mientras no haya conexión; comprueba que se informa de la interrupción de Realtime y que, al reconectar, se recargan los datos y se conservan los formularios abiertos.
+7. Elimina un elemento de A y verifica que solo las sesiones de A reciben el cambio. Comprueba también que las eliminaciones de la cuenta B no se notifican a A.
+
+### Verificación manual de Auth y correo real
 
 1. En **Authentication → Providers → Email**, comprueba que la confirmación de correo está activada. Añade los orígenes locales (`http://localhost:5173/**` y, si lo usas, `http://127.0.0.1:5173/**`) a las URLs de redirección permitidas.
 2. Configura tu proveedor SMTP de pruebas en **Authentication → Emails → SMTP Settings**. Guarda las credenciales fuera del repositorio y usa buzones de prueba que controles.
