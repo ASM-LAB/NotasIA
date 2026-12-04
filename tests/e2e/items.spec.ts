@@ -136,11 +136,29 @@ test("filters and sorts on the server, then paginates at 50 items", async ({
     page.getByRole("region", { name: "Tus elementos" }).getByRole("status"),
   ).toHaveText("51 elementos");
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(50);
+  const filters = page.getByRole("search", {
+    name: "Filtrar y ordenar elementos",
+  });
+  await expect(filters).toBeVisible();
+  await page.getByLabel("Fecha inicial").fill("2026-11-21");
+  await page.getByRole("button", { name: "Ocultar filtros" }).click();
+  await expect(filters).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Mostrar filtros" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.getByRole("region", { name: "Tus elementos" }).getByRole("status"),
+  ).toHaveText("51 elementos");
+  await page.getByRole("button", { name: "Mostrar filtros" }).click();
+  await expect(filters).toBeVisible();
+  await expect(page.getByLabel("Fecha inicial")).toHaveValue("2026-11-21");
+  await page.getByLabel("Fecha inicial").fill("");
+
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(page.getByText("Página 2 de 2")).toBeVisible();
 
-  await page.locator('select[name="category_id"]').selectOption(category.id);
+  await page.locator('select[name="category"]').selectOption(category.id);
   await page.getByLabel("Fecha inicial").fill("2026-11-21");
   await page.getByLabel("Fecha final").fill("2026-11-21");
   await page.getByLabel("Orden por fecha").selectOption("asc");
@@ -151,6 +169,13 @@ test("filters and sorts on the server, then paginates at 50 items", async ({
   ).toHaveText("2 elementos");
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(2);
   await expect(page.getByText("Página 1 de 1")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ocultar filtros" }).click();
+  await expect(filters).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Tus elementos" }).getByRole("status"),
+  ).toHaveText("2 elementos");
+  await page.getByRole("button", { name: "Mostrar filtros" }).click();
+  await expect(page.getByLabel("Orden por fecha")).toHaveValue("asc");
 });
 
 test("shows a retryable write error without discarding the item draft", async ({
@@ -164,7 +189,8 @@ test("shows a retryable write error without discarding the item draft", async ({
   await signIn();
   await page.getByRole("button", { name: "Añadir elemento" }).first().click();
   await page
-    .getByLabel("Clasificación", { exact: true })
+    .getByRole("region", { name: "Nuevo elemento" })
+    .getByLabel("Clasificación")
     .selectOption(category.id);
   await page.getByLabel("Título").fill("Borrador para reintentar");
 

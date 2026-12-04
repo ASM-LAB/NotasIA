@@ -84,6 +84,7 @@ function ItemsPage() {
     sortDirection: "desc",
   });
   const [filterDraft, setFilterDraft] = useState<FilterDraft>(EMPTY_FILTERS);
+  const [filtersVisible, setFiltersVisible] = useState(true);
   const [filterError, setFilterError] = useState("");
   const [page, setPage] = useState(1);
 
@@ -549,146 +550,163 @@ function ItemsPage() {
 
         {hasCategories ? (
           <>
-            <search
-              aria-label="Filtrar y ordenar elementos"
-              className="block min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
-            >
-              <form
-                aria-labelledby={`${filterFormId}-heading`}
-                className="grid min-w-0 gap-4"
-                onSubmit={handleApplyFilters}
+            <div className="grid min-w-0 gap-3">
+              <button
+                aria-controls={`${filterFormId}-panel`}
+                aria-expanded={filtersVisible}
+                className="min-h-11 justify-self-start rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                onClick={() => setFiltersVisible((visible) => !visible)}
+                type="button"
               >
-                <h2
-                  className="text-lg font-semibold text-slate-950"
-                  id={`${filterFormId}-heading`}
+                {filtersVisible ? "Ocultar filtros" : "Mostrar filtros"}
+              </button>
+              <search
+                aria-label="Filtrar y ordenar elementos"
+                className="block min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+                hidden={!filtersVisible}
+                id={`${filterFormId}-panel`}
+              >
+                <form
+                  aria-labelledby={`${filterFormId}-heading`}
+                  className="grid min-w-0 gap-4"
+                  onSubmit={handleApplyFilters}
                 >
-                  Filtrar y ordenar
-                </h2>
-                <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="grid min-w-0 gap-2">
-                    <label
-                      className="text-sm font-medium text-slate-800"
-                      htmlFor={`${filterFormId}-category`}
-                    >
-                      Clasificación
-                    </label>
-                    <select
-                      className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
-                      id={`${filterFormId}-category`}
-                      name="category"
-                      onChange={(event) =>
-                        setFilterDraft((current) => ({
-                          ...current,
-                          categoryId: event.currentTarget.value,
-                        }))
-                      }
-                      value={filterDraft.categoryId}
-                    >
-                      <option value="">Todas las clasificaciones</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid min-w-0 gap-2">
-                    <label
-                      className="text-sm font-medium text-slate-800"
-                      htmlFor={`${filterFormId}-from`}
-                    >
-                      Fecha inicial
-                    </label>
-                    <input
-                      className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
-                      id={`${filterFormId}-from`}
-                      name="entry_date_from"
-                      onChange={(event) =>
-                        setFilterDraft((current) => ({
-                          ...current,
-                          entryDateFrom: event.currentTarget.value,
-                        }))
-                      }
-                      type="date"
-                      value={filterDraft.entryDateFrom}
-                    />
-                  </div>
-
-                  <div className="grid min-w-0 gap-2">
-                    <label
-                      className="text-sm font-medium text-slate-800"
-                      htmlFor={`${filterFormId}-to`}
-                    >
-                      Fecha final
-                    </label>
-                    <input
-                      className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
-                      id={`${filterFormId}-to`}
-                      name="entry_date_to"
-                      onChange={(event) =>
-                        setFilterDraft((current) => ({
-                          ...current,
-                          entryDateTo: event.currentTarget.value,
-                        }))
-                      }
-                      type="date"
-                      value={filterDraft.entryDateTo}
-                    />
-                  </div>
-
-                  <div className="grid min-w-0 gap-2">
-                    <label
-                      className="text-sm font-medium text-slate-800"
-                      htmlFor={`${filterFormId}-sort`}
-                    >
-                      Orden por fecha
-                    </label>
-                    <select
-                      className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
-                      id={`${filterFormId}-sort`}
-                      name="sort"
-                      onChange={(event) =>
-                        setFilterDraft((current) => ({
-                          ...current,
-                          sortDirection: event.currentTarget
-                            .value as ItemSortDirection,
-                        }))
-                      }
-                      value={filterDraft.sortDirection}
-                    >
-                      <option value="desc">Más recientes primero</option>
-                      <option value="asc">Más antiguos primero</option>
-                    </select>
-                  </div>
-                </div>
-
-                <p
-                  aria-atomic="true"
-                  aria-live="polite"
-                  className="min-h-5 text-sm text-rose-800"
-                  role="status"
-                >
-                  {filterError ? `Error: ${filterError}` : ""}
-                </p>
-
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    className="min-h-11 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                    type="submit"
+                  <h2
+                    className="text-lg font-semibold text-slate-950"
+                    id={`${filterFormId}-heading`}
                   >
-                    Aplicar filtros
-                  </button>
-                  <button
-                    className="min-h-11 rounded-xl border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                    onClick={handleResetFilters}
-                    type="button"
+                    Filtrar y ordenar
+                  </h2>
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid min-w-0 gap-2">
+                      <label
+                        className="text-sm font-medium text-slate-800"
+                        htmlFor={`${filterFormId}-category`}
+                      >
+                        Clasificación
+                      </label>
+                      <select
+                        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
+                        id={`${filterFormId}-category`}
+                        name="category"
+                        onChange={(event) => {
+                          const categoryId = event.currentTarget.value;
+                          setFilterDraft((current) => ({
+                            ...current,
+                            categoryId,
+                          }));
+                        }}
+                        value={filterDraft.categoryId}
+                      >
+                        <option value="">Todas las clasificaciones</option>
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid min-w-0 gap-2">
+                      <label
+                        className="text-sm font-medium text-slate-800"
+                        htmlFor={`${filterFormId}-from`}
+                      >
+                        Fecha inicial
+                      </label>
+                      <input
+                        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
+                        id={`${filterFormId}-from`}
+                        name="entry_date_from"
+                        onChange={(event) => {
+                          const entryDateFrom = event.currentTarget.value;
+                          setFilterDraft((current) => ({
+                            ...current,
+                            entryDateFrom,
+                          }));
+                        }}
+                        type="date"
+                        value={filterDraft.entryDateFrom}
+                      />
+                    </div>
+
+                    <div className="grid min-w-0 gap-2">
+                      <label
+                        className="text-sm font-medium text-slate-800"
+                        htmlFor={`${filterFormId}-to`}
+                      >
+                        Fecha final
+                      </label>
+                      <input
+                        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
+                        id={`${filterFormId}-to`}
+                        name="entry_date_to"
+                        onChange={(event) => {
+                          const entryDateTo = event.currentTarget.value;
+                          setFilterDraft((current) => ({
+                            ...current,
+                            entryDateTo,
+                          }));
+                        }}
+                        type="date"
+                        value={filterDraft.entryDateTo}
+                      />
+                    </div>
+
+                    <div className="grid min-w-0 gap-2">
+                      <label
+                        className="text-sm font-medium text-slate-800"
+                        htmlFor={`${filterFormId}-sort`}
+                      >
+                        Orden por fecha
+                      </label>
+                      <select
+                        className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-offset-2 focus-visible:outline-2 focus-visible:outline-teal-800"
+                        id={`${filterFormId}-sort`}
+                        name="sort"
+                        onChange={(event) => {
+                          const sortDirection = event.currentTarget
+                            .value as ItemSortDirection;
+                          setFilterDraft((current) => ({
+                            ...current,
+                            sortDirection,
+                          }));
+                        }}
+                        value={filterDraft.sortDirection}
+                      >
+                        <option value="desc">Más recientes primero</option>
+                        <option value="asc">Más antiguos primero</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <p
+                    aria-atomic="true"
+                    aria-live="polite"
+                    className="min-h-5 text-sm text-rose-800"
+                    role="status"
                   >
-                    Restablecer consulta inicial
-                  </button>
-                </div>
-              </form>
-            </search>
+                    {filterError ? `Error: ${filterError}` : ""}
+                  </p>
+
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      className="min-h-11 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                      type="submit"
+                    >
+                      Aplicar filtros
+                    </button>
+                    <button
+                      className="min-h-11 rounded-xl border border-slate-300 px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                      onClick={handleResetFilters}
+                      type="button"
+                    >
+                      Restablecer consulta inicial
+                    </button>
+                  </div>
+                </form>
+              </search>
+            </div>
 
             <section
               aria-labelledby="items-results-heading"
