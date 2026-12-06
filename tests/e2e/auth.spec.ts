@@ -132,6 +132,7 @@ test("registers, asks for email confirmation, and offers a generic resend", asyn
 test("signs in, keeps the private section after reload, and signs out locally", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/");
   await expect(page.getByLabel("Correo electrónico")).toHaveAttribute("autocomplete", "username");
   await expect(page.getByLabel("Contraseña", { exact: true })).toHaveAttribute(
@@ -143,6 +144,21 @@ test("signs in, keeps the private section after reload, and signs out locally", 
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
   await expect(page.getByText(testEmail)).toBeVisible();
+  const appNameBounds = await page
+    .getByRole("link", { name: "Notas Inteligentes, ir a Elementos" })
+    .boundingBox();
+  const accountEmailBounds = await page.getByText(testEmail).boundingBox();
+  const signOutBounds = await page
+    .getByRole("button", { name: "Cerrar sesión" })
+    .boundingBox();
+  expect(appNameBounds).not.toBeNull();
+  expect(accountEmailBounds).not.toBeNull();
+  expect(signOutBounds).not.toBeNull();
+  const appNameCenter = appNameBounds!.y + appNameBounds!.height / 2;
+  const emailCenter = accountEmailBounds!.y + accountEmailBounds!.height / 2;
+  const signOutCenter = signOutBounds!.y + signOutBounds!.height / 2;
+  expect(Math.abs(appNameCenter - emailCenter)).toBeLessThanOrEqual(2);
+  expect(Math.abs(emailCenter - signOutCenter)).toBeLessThanOrEqual(2);
   await expect(page.getByRole("heading", { level: 1, name: "Elementos" })).toBeVisible();
   await page.reload();
   await expect(page.getByText(testEmail)).toBeVisible();
