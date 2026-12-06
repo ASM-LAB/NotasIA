@@ -151,7 +151,7 @@ npm run test:e2e
 3. En la primera sesión de A, crea una clasificación y un elemento. Comprueba que aparece en la segunda sesión de A y no aparece en la sesión de B. Repite la comprobación al renombrar y eliminar elementos.
 4. Abre un elemento para editarlo en la primera sesión de A. En la segunda, edítalo o elimínalo y comprueba que el borrador no se sobrescribe. Si se eliminó, intenta guardar y verifica que se informa del conflicto, se conserva el texto y no se crea otro elemento.
 5. Para probar una clasificación seleccionada que desaparece, mueve primero su elemento a otra clasificación desde la segunda sesión, elimina la clasificación original y comprueba que la primera sesión conserva el borrador y exige elegir una clasificación disponible.
-6. Con las sesiones de A abiertas, desconecta temporalmente la red del navegador y vuelve a conectarla. No edites mientras no haya conexión; comprueba que se informa de la interrupción de Realtime y que, al reconectar, se recargan los datos y se conservan los formularios abiertos.
+6. Con las sesiones de A abiertas, desconecta temporalmente la red del navegador y vuelve a conectarla. No edites mientras no haya conexión; comprueba que la interfaz no interrumpe con un aviso de Realtime y que, al reconectar, se recargan los datos y se conservan los formularios abiertos.
 7. Elimina un elemento de A y verifica que solo las sesiones de A reciben el cambio. Comprueba también que las eliminaciones de la cuenta B no se notifican a A.
 
 ### Verificación manual de Auth y correo real

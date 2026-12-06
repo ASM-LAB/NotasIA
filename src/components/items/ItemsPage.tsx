@@ -17,10 +17,7 @@ import {
   type ItemsPageResult,
   type ItemsQuery,
 } from "../../lib/items";
-import {
-  subscribeToItemsRealtime,
-  type ItemsRealtimeState,
-} from "../../lib/items-realtime";
+import { subscribeToItemsRealtime } from "../../lib/items-realtime";
 import CategoryForm from "./CategoryForm";
 import CategoryManager from "./CategoryManager";
 import ConfirmActionDialog from "./ConfirmActionDialog";
@@ -50,6 +47,9 @@ const EMPTY_FILTERS: FilterDraft = {
   sortDirection: "desc",
 };
 
+const INITIAL_REALTIME_RETRY_DELAY_MS = 1_000;
+const MAX_REALTIME_RETRY_DELAY_MS = 30_000;
+
 function getUserMessage(error: unknown, fallback: string): string {
   return error instanceof ItemsDataError ? error.message : fallback;
 }
@@ -58,8 +58,8 @@ function formatEntryDate(value: string): string {
   const [year, month, day] = value.split("-").map(Number);
   return new Intl.DateTimeFormat("es-ES", {
     day: "numeric",
-    month: "long",
-    year: "numeric",
+    month: "short",
+    year: "2-digit",
   }).format(new Date(year, month - 1, day));
 }
 
@@ -84,20 +84,20 @@ function ItemsPage() {
     sortDirection: "desc",
   });
   const [filterDraft, setFilterDraft] = useState<FilterDraft>(EMPTY_FILTERS);
-  const [filtersVisible, setFiltersVisible] = useState(true);
+  const [managementVisible, setManagementVisible] = useState(false);
   const [filterError, setFilterError] = useState("");
   const [page, setPage] = useState(1);
 
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [itemForm, setItemForm] = useState<ActiveItemForm>(null);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
-  const [realtimeState, setRealtimeState] =
-    useState<ItemsRealtimeState>("connecting");
-  const [realtimeRevision, setRealtimeRevision] = useState(0);
 
   const [itemToDelete, setItemToDelete] = useState<Item | null>(null);
   const [itemDeleteError, setItemDeleteError] = useState("");
   const [isDeletingItem, setIsDeletingItem] = useState(false);
+  const [activeItemActionsId, setActiveItemActionsId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     let isCurrent = true;
@@ -220,43 +220,73 @@ function ItemsPage() {
   useEffect(() => {
     let isCurrent = true;
     let unsubscribe: (() => void) | null = null;
-    setRealtimeState("connecting");
+    let retryTimer: number | null = null;
+    let retryDelay = INITIAL_REALTIME_RETRY_DELAY_MS;
+    let isConnecting = false;
 
-    void subscribeToItemsRealtime({
-      onChange: () => {
-        if (!isCurrent) return;
-        setCategoryRevision((revision) => revision + 1);
-        setItemsRevision((revision) => revision + 1);
-        setCountRevision((revision) => revision + 1);
-      },
-      onStateChange: (state) => {
-        if (!isCurrent) return;
-        setRealtimeState(state);
-        if (state === "connected") {
-          setCategoryRevision((revision) => revision + 1);
-          setItemsRevision((revision) => revision + 1);
-          setCountRevision((revision) => revision + 1);
-        }
-      },
-    })
-      .then((subscription) => {
+    function scheduleRetry() {
+      if (!isCurrent || retryTimer !== null) return;
+
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null;
+        void connect();
+      }, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, MAX_REALTIME_RETRY_DELAY_MS);
+    }
+
+    async function connect() {
+      if (!isCurrent || isConnecting) return;
+      isConnecting = true;
+
+      try {
+        const subscription = await subscribeToItemsRealtime({
+          onChange: () => {
+            if (!isCurrent) return;
+            setCategoryRevision((revision) => revision + 1);
+            setItemsRevision((revision) => revision + 1);
+            setCountRevision((revision) => revision + 1);
+          },
+          onStateChange: (state) => {
+            if (!isCurrent || state !== "connected") return;
+
+            retryDelay = INITIAL_REALTIME_RETRY_DELAY_MS;
+            setCategoryRevision((revision) => revision + 1);
+            setItemsRevision((revision) => revision + 1);
+            setCountRevision((revision) => revision + 1);
+          },
+        });
+
         if (!isCurrent) {
           subscription.unsubscribe();
-          return;
+        } else {
+          unsubscribe = subscription.unsubscribe;
         }
-        unsubscribe = subscription.unsubscribe;
-      })
-      .catch(() => {
-        if (isCurrent) {
-          setRealtimeState("interrupted");
-        }
-      });
+      } catch {
+        scheduleRetry();
+      } finally {
+        isConnecting = false;
+      }
+    }
+
+    function retryWhenOnline() {
+      if (!isCurrent || retryTimer === null) return;
+      window.clearTimeout(retryTimer);
+      retryTimer = null;
+      void connect();
+    }
+
+    window.addEventListener("online", retryWhenOnline);
+    void connect();
 
     return () => {
       isCurrent = false;
+      window.removeEventListener("online", retryWhenOnline);
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
       unsubscribe?.();
     };
-  }, [realtimeRevision]);
+  }, []);
 
   function handleApplyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -287,6 +317,28 @@ function ItemsPage() {
     setFilterDraft(EMPTY_FILTERS);
     setAppliedFilters({ sortDirection: "desc" });
     setPage(1);
+  }
+
+  function handleCategoryFilter(categoryId: string) {
+    if (appliedFilters.categoryId === categoryId) {
+      setFilterDraft(EMPTY_FILTERS);
+      setAppliedFilters({ sortDirection: "desc" });
+      setPage(1);
+      setManagementVisible(false);
+      return;
+    }
+
+    const nextFilters = {
+      categoryId,
+      sortDirection: "desc" as const,
+    };
+    setFilterDraft({
+      ...EMPTY_FILTERS,
+      categoryId,
+    });
+    setAppliedFilters(nextFilters);
+    setPage(1);
+    setManagementVisible(false);
   }
 
   function handleCategoryCreated(category: ItemCategory) {
@@ -336,6 +388,7 @@ function ItemsPage() {
 
   function handleItemSaved() {
     setItemForm(null);
+    setActiveItemActionsId(null);
     setItemsRevision((revision) => revision + 1);
     setCountRevision((revision) => revision + 1);
   }
@@ -388,80 +441,28 @@ function ItemsPage() {
           </div>
 
           <div className="flex min-w-0 flex-wrap gap-3">
-            {hasCategories ? (
-              <>
-                <button
-                  className="min-h-12 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={hasOpenForm}
-                  onClick={() => setItemForm({ kind: "create" })}
-                  type="button"
-                >
-                  Añadir elemento
-                </button>
-                <button
-                  className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={hasOpenForm}
-                  onClick={() => setCategoryFormOpen(true)}
-                  type="button"
-                >
-                  Nueva clasificación
-                </button>
-                <button
-                  aria-controls="category-manager-panel"
-                  aria-expanded={categoryManagerOpen}
-                  className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                  onClick={() =>
-                    setCategoryManagerOpen((isOpen) => !isOpen)
-                  }
-                  type="button"
-                >
-                  {categoryManagerOpen
-                    ? "Ocultar clasificaciones"
-                    : "Gestionar clasificaciones"}
-                </button>
-              </>
-            ) : (
-              <button
-                className="min-h-12 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                onClick={() => setCategoryFormOpen(true)}
-                type="button"
-              >
-                Crear clasificación
-              </button>
-            )}
-          </div>
-        </header>
-
-        <div
-          aria-live="polite"
-          className={`flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm ${
-            realtimeState === "connected"
-              ? "border-teal-200 bg-teal-50 text-teal-950"
-              : realtimeState === "interrupted"
-                ? "border-amber-300 bg-amber-50 text-amber-950"
-                : "border-slate-200 bg-white text-slate-700"
-          }`}
-          role="status"
-        >
-          <p>
-            {realtimeState === "connected"
-              ? "Sincronización en tiempo real activa."
-              : realtimeState === "interrupted"
-                ? "Sincronización en tiempo real interrumpida. La lectura y escritura siguen disponibles."
-                : "Conectando la sincronización en tiempo real…"}
-          </p>
-          {realtimeState === "interrupted" ? (
             <button
-              className="min-h-10 rounded-lg border border-amber-400 bg-white px-3 font-semibold hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800"
+              className="min-h-12 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={hasOpenForm || !hasCategories}
+              onClick={() => setItemForm({ kind: "create" })}
+              type="button"
+            >
+              Añadir elementos
+            </button>
+            <button
+              aria-controls="items-management-panel"
+              aria-expanded={managementVisible}
+              className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              disabled={categoryFormOpen}
               onClick={() =>
-                setRealtimeRevision((revision) => revision + 1)
+                setManagementVisible((isVisible) => !isVisible)
               }
               type="button"
             >
-              Reintentar sincronización
+              Gestionar elementos
             </button>
-          ) : null}
-        </div>
+          </div>
+        </header>
 
         {categoriesError ? (
           <div
@@ -497,13 +498,6 @@ function ItemsPage() {
           </div>
         ) : null}
 
-        {categoryFormOpen ? (
-          <CategoryForm
-            onCancel={() => setCategoryFormOpen(false)}
-            onSaved={handleCategoryCreated}
-          />
-        ) : null}
-
         {itemForm ? (
           <ItemForm
             categories={categories}
@@ -512,16 +506,6 @@ function ItemsPage() {
             onSaved={handleItemSaved}
           />
         ) : null}
-
-        <CategoryManager
-          categories={categories}
-          countsAvailable={!categoryCountsError}
-          countsLoading={categoryCountsLoading}
-          isVisible={categoryManagerOpen}
-          itemCounts={categoryCounts}
-          onCategoryDeleted={handleCategoryDeleted}
-          onCategoryRenamed={handleCategoryRenamed}
-        />
 
         {!categoriesLoading && !categoriesError && !hasCategories ? (
           <section
@@ -536,34 +520,76 @@ function ItemsPage() {
             </h2>
             <p className="max-w-2xl text-sm leading-6 text-slate-600">
               Las clasificaciones te ayudan a organizar tus elementos. No se
-              crea ninguna automáticamente.
+              crea ninguna automáticamente. Abre «Gestionar elementos» para
+              crear la primera.
             </p>
+          </section>
+        ) : null}
+
+        {!hasCategories ? (
+          <section
+            aria-label="Opciones de gestión de elementos"
+            className="grid min-w-0 justify-items-start gap-4"
+            hidden={!managementVisible}
+            id="items-management-panel"
+          >
             <button
-              className="min-h-12 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              disabled={hasOpenForm}
               onClick={() => setCategoryFormOpen(true)}
               type="button"
             >
               Crear clasificación
             </button>
+            {categoryFormOpen ? (
+              <CategoryForm
+                onCancel={() => setCategoryFormOpen(false)}
+                onSaved={handleCategoryCreated}
+              />
+            ) : null}
           </section>
         ) : null}
 
         {hasCategories ? (
           <>
-            <div className="grid min-w-0 gap-3">
-              <button
-                aria-controls={`${filterFormId}-panel`}
-                aria-expanded={filtersVisible}
-                className="min-h-11 justify-self-start rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                onClick={() => setFiltersVisible((visible) => !visible)}
-                type="button"
-              >
-                {filtersVisible ? "Ocultar filtros" : "Mostrar filtros"}
-              </button>
+            <section
+              aria-label="Opciones de gestión de elementos"
+              className="grid min-w-0 gap-4"
+              hidden={!managementVisible}
+              id="items-management-panel"
+            >
+              <div className="flex min-w-0 flex-wrap gap-3">
+                <button
+                  className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                  disabled={hasOpenForm}
+                  onClick={() => setCategoryFormOpen(true)}
+                  type="button"
+                >
+                  Nueva clasificación
+                </button>
+                <button
+                  aria-controls="category-manager-panel"
+                  aria-expanded={categoryManagerOpen}
+                  className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                  onClick={() =>
+                    setCategoryManagerOpen((isOpen) => !isOpen)
+                  }
+                  type="button"
+                >
+                  {categoryManagerOpen
+                    ? "Ocultar clasificaciones"
+                    : "Gestionar clasificaciones"}
+                </button>
+              </div>
+              {categoryFormOpen ? (
+                <CategoryForm
+                  onCancel={() => setCategoryFormOpen(false)}
+                  onSaved={handleCategoryCreated}
+                />
+              ) : null}
               <search
                 aria-label="Filtrar y ordenar elementos"
                 className="block min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
-                hidden={!filtersVisible}
                 id={`${filterFormId}-panel`}
               >
                 <form
@@ -706,7 +732,16 @@ function ItemsPage() {
                   </div>
                 </form>
               </search>
-            </div>
+              <CategoryManager
+                categories={categories}
+                countsAvailable={!categoryCountsError}
+                countsLoading={categoryCountsLoading}
+                isVisible={categoryManagerOpen}
+                itemCounts={categoryCounts}
+                onCategoryDeleted={handleCategoryDeleted}
+                onCategoryRenamed={handleCategoryRenamed}
+              />
+            </section>
 
             <section
               aria-labelledby="items-results-heading"
@@ -750,57 +785,98 @@ function ItemsPage() {
                   Cargando elementos…
                 </p>
               ) : itemsPage && currentItems.length > 0 ? (
-                <ul className="grid min-w-0 gap-3">
+                <ul className="min-w-0 divide-y divide-slate-200 rounded-xl border-y border-slate-200 bg-white">
                   {currentItems.map((item) => (
-                    <li
-                      className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex sm:items-start sm:justify-between sm:p-6"
-                      key={item.id}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <h3 className="break-words text-lg font-semibold text-slate-950">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 break-words text-sm text-slate-600">
-                          {categoryNames.get(item.category_id) ??
-                            "Clasificación no disponible"}
-                          {" · "}
-                          {formatEntryDate(item.entry_date)}
-                        </p>
-                        {item.details ? (
-                          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
-                            {item.details}
-                          </p>
-                        ) : null}
-                        {item.rating !== null ? (
-                          <p className="mt-2 text-sm font-medium text-slate-700">
-                            Valoración: {item.rating} de 5
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex shrink-0 flex-wrap gap-2">
+                    <li className="min-w-0 py-2.5" data-item-row key={item.id}>
+                      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2 gap-y-1">
                         <button
-                          aria-label={`Editar ${item.title}`}
-                          className="min-h-11 rounded-xl border border-slate-300 px-3 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-expanded={activeItemActionsId === item.id}
+                          aria-label={`${item.title}, mostrar acciones`}
+                          className="min-h-11 min-w-0 break-words text-left font-semibold text-slate-950 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
                           disabled={hasOpenForm}
                           onClick={() =>
-                            setItemForm({ kind: "edit", item })
+                            setActiveItemActionsId((currentId) =>
+                              currentId === item.id ? null : item.id,
+                            )
                           }
                           type="button"
                         >
-                          Editar
+                          {item.title}
                         </button>
                         <button
-                          aria-label={`Eliminar ${item.title}`}
-                          className="min-h-11 rounded-xl border border-rose-300 px-3 font-semibold text-rose-900 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
-                          disabled={hasOpenForm}
-                          onClick={() => {
-                            setItemDeleteError("");
-                            setItemToDelete(item);
-                          }}
+                          aria-label={`Filtrar por clasificación ${categoryNames.get(item.category_id) ?? "no disponible"}`}
+                          className="min-h-11 max-w-28 min-w-0 truncate text-left text-sm font-medium text-teal-800 underline decoration-teal-300 underline-offset-2 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                          onClick={() => handleCategoryFilter(item.category_id)}
                           type="button"
                         >
-                          Eliminar
+                          {categoryNames.get(item.category_id) ??
+                            "Clasificación no disponible"}
                         </button>
+                        <button
+                          aria-label={`${item.title}, fecha ${formatEntryDate(item.entry_date)}, mostrar acciones`}
+                          className="min-h-11 whitespace-nowrap text-right text-xs text-slate-600 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                          disabled={hasOpenForm}
+                          onClick={() =>
+                            setActiveItemActionsId((currentId) =>
+                              currentId === item.id ? null : item.id,
+                            )
+                          }
+                          type="button"
+                        >
+                          {formatEntryDate(item.entry_date)}
+                        </button>
+                        {item.details ? (
+                          <button
+                            aria-label={`${item.title}, detalles, mostrar acciones`}
+                            aria-expanded={activeItemActionsId === item.id}
+                            className="col-span-3 min-h-11 min-w-0 whitespace-pre-wrap break-words text-left text-sm leading-5 text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                            disabled={hasOpenForm}
+                            onClick={() =>
+                              setActiveItemActionsId((currentId) =>
+                                currentId === item.id ? null : item.id,
+                              )
+                            }
+                            type="button"
+                          >
+                            {item.details}
+                            {item.rating !== null ? (
+                              <span className="ml-2 font-medium text-slate-700">
+                                · Valoración: {item.rating} de 5
+                              </span>
+                            ) : null}
+                          </button>
+                        ) : item.rating !== null ? (
+                          <span className="col-span-3 text-xs text-slate-600">
+                            Valoración {item.rating}/5
+                          </span>
+                        ) : null}
+                        {activeItemActionsId === item.id ? (
+                          <div className="col-span-3 flex flex-wrap gap-2 pt-1">
+                            <button
+                              aria-label={`Editar ${item.title}`}
+                              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+                              disabled={hasOpenForm}
+                              onClick={() =>
+                                setItemForm({ kind: "edit", item })
+                              }
+                              type="button"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              aria-label={`Eliminar ${item.title}`}
+                              className="min-h-11 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-900 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+                              disabled={hasOpenForm}
+                              onClick={() => {
+                                setItemDeleteError("");
+                                setItemToDelete(item);
+                              }}
+                              type="button"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
                     </li>
                   ))}
