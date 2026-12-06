@@ -184,6 +184,11 @@ Cada usuario solo puede acceder a su propio espacio. El correo electrónico se u
 
 ## Instalar como PWA
 
+La versión publicada se sirve por HTTPS y genera un manifiesto web, iconos
+adaptados a instalación y un service worker que actualiza automáticamente los
+archivos estáticos de la aplicación. No guarda en caché los datos de Supabase:
+para iniciar sesión, consultar o guardar información se necesita Internet.
+
 ### iPhone y iPad
 
 1. Abre la aplicación en Safari.
@@ -198,4 +203,16 @@ Cada usuario solo puede acceder a su propio espacio. El correo electrónico se u
 
 ### Ordenador
 
-En Chrome o Edge, utiliza el icono de instalación de la barra de direcciones o la opción de instalar/guardar la página como aplicación del menú del navegador.
+En Chrome o Edge, utiliza el icono de instalación de la barra de direcciones o
+la opción **Instalar Notas Inteligentes** del menú del navegador. En otros
+navegadores, la aplicación sigue disponible como sitio web y puede que no se
+ofrezca instalación.
+
+Para regenerar los iconos PNG incluidos en el manifiesto y el icono de iOS:
+
+```powershell
+npm run generate:pwa-icons
+```
+
+La instalación crea una aplicación web; no genera un instalador nativo ni
+publica la aplicación en App Store o Google Play.

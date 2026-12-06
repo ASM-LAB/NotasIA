@@ -10,7 +10,8 @@
     "test": "npm run test:types && npm run test:unit && npm run test:e2e",
     "test:types": "tsc -p tsconfig.tests.json --noEmit",
     "test:unit": "vitest run --config vitest.config.ts",
-    "test:e2e": "playwright test --config=playwright.config.ts"
+    "test:e2e": "playwright test --config=playwright.config.ts",
+    "generate:pwa-icons": "node scripts/generate-pwa-icons.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
@@ -33,6 +34,10 @@
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vite": "8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "4.1.12"
+  },
+  "overrides": {
+    "glob": "^15.0.0"
   }
 }
