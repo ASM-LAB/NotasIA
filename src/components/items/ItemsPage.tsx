@@ -787,7 +787,11 @@ function ItemsPage() {
               ) : itemsPage && currentItems.length > 0 ? (
                 <ul className="min-w-0 divide-y divide-slate-200 rounded-xl border-y border-slate-200 bg-white">
                   {currentItems.map((item) => (
-                    <li className="min-w-0 py-2.5" data-item-row key={item.id}>
+                    <li
+                      className="min-w-0 px-3 py-2.5 sm:px-4"
+                      data-item-row
+                      key={item.id}
+                    >
                       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2 gap-y-1">
                         <button
                           aria-expanded={activeItemActionsId === item.id}

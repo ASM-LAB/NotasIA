@@ -77,6 +77,10 @@ test("creates and manages categories and items, including confirmed deletes", as
   await expect(
     page.getByRole("button", { name: "El libro azul, mostrar acciones" }),
   ).toBeVisible();
+  await expect(page.locator("[data-item-row]").first()).toHaveCSS(
+    "padding-left",
+    "12px",
+  );
   await expect(page.getByText("Valoración: 5 de 5")).toBeVisible();
 
   await page
