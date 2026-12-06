@@ -42,6 +42,22 @@ test("creates and manages categories and items, including confirmed deletes", as
   await expect(
     page.getByText(/Sincronización en tiempo real interrumpida/),
   ).toHaveCount(0);
+  const addItemButton = page.getByRole("button", {
+    name: "Añadir elementos",
+  });
+  const manageItemsButton = page.getByRole("button", {
+    name: "Gestionar elementos",
+  });
+  const [addItemBounds, manageItemsBounds] = await Promise.all([
+    addItemButton.boundingBox(),
+    manageItemsButton.boundingBox(),
+  ]);
+  expect(addItemBounds).not.toBeNull();
+  expect(manageItemsBounds).not.toBeNull();
+  expect(addItemBounds?.y).toBe(manageItemsBounds?.y);
+  expect(addItemBounds!.x + addItemBounds!.width).toBeLessThanOrEqual(
+    manageItemsBounds!.x,
+  );
 
   await expect(
     page.getByRole("heading", {

@@ -440,9 +440,9 @@ function ItemsPage() {
             </p>
           </div>
 
-          <div className="flex min-w-0 flex-wrap gap-3">
+          <div className="flex min-w-0 flex-nowrap gap-2 sm:flex-wrap sm:gap-3">
             <button
-              className="min-h-12 rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-12 whitespace-nowrap rounded-xl bg-teal-900 px-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-base"
               disabled={hasOpenForm || !hasCategories}
               onClick={() => setItemForm({ kind: "create" })}
               type="button"
@@ -452,7 +452,7 @@ function ItemsPage() {
             <button
               aria-controls="items-management-panel"
               aria-expanded={managementVisible}
-              className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              className="min-h-12 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:px-4 sm:text-base"
               disabled={categoryFormOpen}
               onClick={() =>
                 setManagementVisible((isVisible) => !isVisible)
