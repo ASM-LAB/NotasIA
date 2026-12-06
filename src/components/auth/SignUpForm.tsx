@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
+import { getAppRootUrl } from "../../lib/navigation";
 
 type SignUpFormProps = {
   onReturnToSignIn: () => void;
@@ -35,7 +36,7 @@ function SignUpForm({ onReturnToSignIn }: SignUpFormProps) {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: getAppRootUrl(window.location.origin),
         },
       });
 
@@ -109,7 +110,7 @@ function SignUpForm({ onReturnToSignIn }: SignUpFormProps) {
         type: "signup",
         email: email.trim(),
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: getAppRootUrl(window.location.origin),
         },
       });
 

@@ -132,6 +132,17 @@ supabase stop
 
 `supabase stop` conserva el volumen local. `supabase db reset` elimina los datos de la base local y vuelve a aplicar las migraciones; úsalo solo si quieres reconstruir ese entorno desde cero.
 
+### Despliegue en GitHub Pages
+
+El workflow `.github/workflows/deploy-pages.yml` compila y publica la aplicación al subir cambios a `main`. En GitHub, configura **Settings → Pages → Build and deployment → Source** como **GitHub Actions**.
+
+En **Settings → Secrets and variables → Actions → Variables**, crea estas variables del repositorio:
+
+- `VITE_SUPABASE_URL`: URL del proyecto Supabase de producción.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: clave publicable del proyecto (no la clave Secret ni `service_role`).
+
+La compilación usa la ruta base `/NotasIA/` en Actions. El workflow publica también un `404.html` de respaldo para que las rutas de la aplicación sigan cargando si se abren directamente o se recargan. Una vez publicada, configura `https://asm-lab.github.io/NotasIA/` como **Site URL** en Auth y añade `https://asm-lab.github.io/NotasIA/` y `https://asm-lab.github.io/NotasIA/**` a las URL de redirección permitidas.
+
 ## Pruebas y verificación
 
 Las pruebas unitarias usan Vitest y jsdom. Las pruebas Playwright interceptan Auth y la Data API, no envían correos ni crean cuentas reales y verifican las operaciones de Elementos, filtros, paginación y errores. Las pruebas SQL usan pgTAP contra Supabase local y cubren restricciones, permisos, RLS, aislamiento y Broadcast de eliminaciones.

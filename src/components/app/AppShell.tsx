@@ -7,7 +7,12 @@ import {
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import SectionPage from "./SectionPage";
-import { sections, type AppSection, type SectionId } from "../../lib/navigation";
+import {
+  getPathForSection,
+  sections,
+  type AppSection,
+  type SectionId,
+} from "../../lib/navigation";
 
 const ItemsPage = lazy(() => import("../items/ItemsPage"));
 
@@ -36,7 +41,7 @@ function AppShell({
         <a
           aria-label="Notas Inteligentes, ir a Elementos"
           className="inline-flex min-h-10 items-center gap-3 rounded-xl text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
-          href="/elementos"
+          href={getPathForSection("elementos")}
         >
           <span className="grid size-10 place-items-center rounded-2xl bg-teal-900 text-white shadow-sm">
             <BookOpenCheck aria-hidden="true" size={21} strokeWidth={1.8} />
@@ -76,7 +81,7 @@ function AppShell({
         className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:sticky md:top-0 md:row-start-2 md:col-start-1 md:min-h-[calc(100dvh-5rem)] md:border-t-0 md:border-r md:px-3 md:py-6"
       >
         <ul className="grid grid-cols-3 gap-2 md:grid-cols-1">
-          {sections.map(({ id, path, label }) => {
+          {sections.map(({ id, label }) => {
             const Icon = sectionIcons[id];
             const isCurrent = activeSection?.id === id;
 
@@ -89,7 +94,7 @@ function AppShell({
                       ? "border-teal-900 bg-teal-900 font-semibold text-white shadow-sm"
                       : "border-transparent text-slate-700 hover:bg-teal-50 hover:text-teal-950"
                   }`}
-                  href={path}
+                  href={getPathForSection(id)}
                 >
                   <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
                   <span>{label}</span>

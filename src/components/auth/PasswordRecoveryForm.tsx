@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
+import { getAppRootUrl } from "../../lib/navigation";
 
 type PasswordRecoveryFormProps = {
   onReturnToSignIn: () => void;
@@ -27,7 +28,7 @@ function PasswordRecoveryForm({ onReturnToSignIn }: PasswordRecoveryFormProps) {
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin,
+        redirectTo: getAppRootUrl(window.location.origin),
       });
 
       if (error) {

@@ -1,4 +1,5 @@
 import type { AppSection, SectionId } from "../../lib/navigation";
+import { getPathForSection } from "../../lib/navigation";
 
 type SectionPageProps = {
   section: AppSection | null;
@@ -51,7 +52,7 @@ function SectionPage({ section }: SectionPageProps) {
             </p>
             <a
               className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-teal-900 px-4 font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-              href="/elementos"
+              href={getPathForSection("elementos")}
             >
               Volver a Elementos
             </a>

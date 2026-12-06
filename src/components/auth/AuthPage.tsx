@@ -6,7 +6,7 @@ import PasswordRecoveryForm from "./PasswordRecoveryForm";
 import ResetPasswordForm from "./ResetPasswordForm";
 import SignInForm from "./SignInForm";
 import SignUpForm from "./SignUpForm";
-import { getSectionFromPath } from "../../lib/navigation";
+import { getAppRootPath, getSectionFromPath } from "../../lib/navigation";
 import {
   initialAuthLinkError,
   initialAuthLinkType,
@@ -89,7 +89,7 @@ function AuthPage() {
         <a
           aria-label="Notas Inteligentes, inicio"
           className="inline-flex items-center gap-3 rounded-xl text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
-          href="/"
+          href={getAppRootPath()}
         >
           <span className="grid size-10 place-items-center rounded-2xl bg-teal-900 text-white shadow-sm">
             <BookOpenCheck aria-hidden="true" size={21} strokeWidth={1.8} />
